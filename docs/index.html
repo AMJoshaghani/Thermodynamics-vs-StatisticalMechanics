@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شبیه‌ساز ذوب مکعب یخ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&amp;display=swap">
+<style>
+:root{--bg:#f6fafb;--card:#fff;--ink:#17344b;--sea:#006a83;--rust:#b34720;--foam:#e7f4f6;--grid:#d4e3e8;--water:#83c8dd;--ice:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c25;--card:#16293a;--ink:#dbe9f1;--sea:#5cc4de;--rust:#f08a5d;--foam:#1b3446;--grid:#2a4357;--water:#2f7fa0;--ice:#e9f6fb}}
+:root[data-theme="dark"]{--bg:#0f1c25;--card:#16293a;--ink:#dbe9f1;--sea:#5cc4de;--rust:#f08a5d;--foam:#1b3446;--grid:#2a4357;--water:#2f7fa0;--ice:#e9f6fb}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Vazirmatn,Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:14px}
+h1{font-size:20px;margin:4px 0}p.sub{margin:0 0 10px;color:var(--sea);font-size:13px}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:12px;padding:10px;margin-bottom:10px}
+svg{width:100%;height:auto;display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;color:var(--ink);background:var(--foam);border:1px solid var(--grid);border-radius:8px;padding:4px 12px}
+button.on{background:var(--sea);color:var(--bg);border-color:var(--sea)}
+input[type=range]{width:100%;accent-color:var(--sea)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}
+.kv{background:var(--foam);border-radius:8px;padding:4px 8px;font-size:12px}.kv b{display:block;font-size:16px;color:var(--sea)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 14px}
+.ctl label{font-size:12px;display:block}.ctl span{float:left;color:var(--rust);font-weight:700}
+.lg{font-size:12px}.lg i{display:inline-block;width:22px;border-top:3px solid var(--sea);vertical-align:middle;margin:0 4px}.lg i.s{border-color:var(--rust);border-top-style:dashed}
+.ev{font-size:13px}small{color:var(--sea)}
+</style></head><body><main>
+<h1>ذوب مکعب یخ در کاسه</h1>
+<p class="sub">مقایسهٔ مدل مرجع ترمودینامیکی و مدل آماری.
+ (دمای یخ ‎−۱۵°C، اتاق ‎۲۵°C)</p>
+<div class="card"><svg id="scene" viewBox="0 0 200 80" role="img" aria-label="برش کاسه"></svg>
+<div class="grid" id="kv" style="margin-top:6px"></div></div>
+<div class="card"><div class="row">
+<button id="play">پخش</button>
+<select id="spd"><option value="5">۵ دقیقه/ثانیه</option><option value="15" selected>۱۵ دقیقه/ثانیه</option><option value="40">۴۰ دقیقه/ثانیه</option></select>
+<span class="row" style="margin-inline-start:auto"><button id="mR" class="on">مدل مرجع</button><button id="mS">مدل آماری</button></span></div>
+<input type="range" id="tm" min="0" max="720" step="0.5" value="0" aria-label="زمان"></div>
+<div class="card ev" id="evs"></div>
+<div class="card"><div class="lg"><i></i>مرجع <i class="s"></i>آماری</div>
+<small>جرم یخ (گرم)</small><svg id="c1" viewBox="0 0 300 90"></svg>
+<small>دمای آب (°C)</small><svg id="c2" viewBox="0 0 300 90"></svg>
+<small>تغییر خالص جرم (گرم؛ محور افقی: دقیقه)</small><svg id="c3" viewBox="0 0 300 90"></svg></div>
+<div class="card"><div class="ctl" id="ctl"></div></div>
+<p style="font-size:12px;color:var(--sea)">در اینجا گام حل ۱ ثانیه است که در شبیه‌سازی استفاده شده در مقاله ۰.۵ ثانیه بود.</p>
+</main><script>
+const REF={tm:273.15261770395523,lf:333426.75842386944,rho0:918.8710878812562,hi:[-30628, -30330, -30032, -29733, -29435, -29136, -28837, -28538, -28239, -27939, -27640, -27340, -27040, -26740, -26440, -26139, -25839, -25538, -25237, -24936, -24635, -24333, -24032, -23730, -23428, -23126, -22824, -22521, -22219, -21916, -21613, -21310, -21007, -20704, -20400, -20096, -19792, -19488, -19184, -18880, -18575, -18271, -17966, -17661, -17355, -17050, -16745, -16439, -16133, -15827, -15521, -15214, -14908, -14601, -14294, -13987, -13680, -13373, -13065, -12758, -12450, -12142, -11834, -11525, -11217, -10908, -10599, -10290, -9981, -9672, -9362, -9053, -8743, -8433, -8123, -7812, -7502, -7191, -6880, -6569, -6258, -5947, -5635, -5324, -5012, -4700, -4388, -4075, -3763, -3450, -3137, -2824, -2511, -2198, -1884, -1571, -1257, -943, -629, -314, 0],hw:[0, 703, 1406, 2109, 2812, 3515, 4217, 4920, 5622, 6325, 7027, 7729, 8431, 9133, 9835, 10537, 11239, 11941, 12643, 13344, 14046, 14747, 15448, 16150, 16851, 17552, 18253, 18954, 19655, 20356, 21057, 21757, 22458, 23159, 23859, 24560, 25260, 25961, 26661, 27361, 28061, 28761, 29461, 30161, 30861, 31561, 32261, 32961, 33661, 34360, 35060, 35760, 36459, 37159, 37858, 38557, 39257, 39956, 40655, 41354, 42053, 42753, 43452, 44151, 44850, 45549, 46247, 46946, 47645, 48344, 49043, 49741, 50440, 51138, 51837, 52536, 53234, 53932, 54631, 55329, 56028, 56726, 57424, 58122, 58821, 59519, 60217, 60915, 61613, 62311, 63009, 63707, 64405, 65103, 65801, 66499, 67197, 67895, 68592, 69290, 69988, 70686, 71383, 72081, 72779, 73476, 74174, 74871, 75569, 76266, 76964, 77661, 78359, 79056, 79754, 80451, 81148, 81846, 82543, 83240, 83938, 84635, 85332, 86029, 86726, 87424, 88121, 88818, 89515, 90212, 90909, 91606, 92303, 93001, 93698, 94395, 95092, 95789, 96486, 97182, 97879, 98576, 99273, 99970, 100667, 101364, 102061, 102758, 103455, 104151, 104848]};
+const T0=258.15,Tb=298.15,M=.01801528,PI=Math.PI,SIG=5.670374419e-8;
+const MASS=REF.rho0*1.25e-4;
+function lin(a,b,n){const o=[];for(let i=0;i<n;i++)o.push(a+(b-a)*i/(n-1));return o}
+const REFM={tm:REF.tm,lf:REF.lf,ti:lin(T0,REF.tm,101),hi:REF.hi,tw:lin(REF.tm,Tb,151),hw:REF.hw};
+const STAT={tm:270,lf:5430/M,ti:lin(T0,270,101),hi:lin(T0-270,0,101).map(x=>x*59.6/M),tw:lin(270,Tb,151),hw:lin(0,Tb-270,151).map(x=>x*99/M)};
+function sat(T,s){return s?Math.exp(9.550426-5723.265/T+3.53068*Math.log(T)-.00728332*T):
+ Math.exp(54.842763-6763.22/T-4.210*Math.log(T)+.000367*T+Math.tanh(.0415*(T-218.8))*(53.878-1331.22/T-9.44523*Math.log(T)+.014025*T))}
+const W=pv=>.62198*pv/(1e5-pv);
+const vol=(z,r,k)=>PI*z*(r*r+r*k*z+k*k*z*z/3);
+function interp(x,xp,fp){const n=xp.length;if(x<=xp[0])return fp[0];if(x>=xp[n-1])return fp[n-1];
+ let a=0,b=n-1;while(b-a>1){const c=(a+b)>>1;xp[c]<=x?a=c:b=c}return fp[a]+(fp[b]-fp[a])*(x-xp[a])/(xp[b]-xp[a])}
+const G=new Float64Array(9);
+function geo(ms,mw,r,k,rs,rw){
+ const side=Math.cbrt(ms/rs),draft=rs/rw*side;
+ const flo=ms>0&&mw>0&&vol(draft,r,k)<=(ms+mw)/rw;
+ const occ=flo?0:side*side,target=flo?(ms+mw)/rw:mw/rw;
+ let z=target/(PI*r*r-occ);
+ for(let j=0;j<6;j++)z-=(vol(z,r,k)-occ*z-target)/(PI*(r+k*z)**2-occ);
+ const d=flo?draft:(ms>0?z:0),Ab=flo?0:side*side;
+ const phi=Math.min(1,Math.max(z,0)/.001),mwp=mw>0;
+ G[0]=side;G[1]=z;G[2]=d;G[3]=flo?1:0;G[4]=Ab;G[5]=4*side*d+(flo?side*side:0);
+ G[6]=side*side+4*side*(side-d);
+ G[7]=mwp?(PI*(r+k*z)**2-side*side)*phi:0;
+ G[8]=mwp?(PI*r*r-Ab+PI*(2*r+k*z)*z*Math.sqrt(1+k*k))*phi:0;
+}
+// p: r(m),k,rh(0-1),h,G,C,ub,uw,ui,m0 (kg)
+function run(mat,p){
+ const {tm,lf,ti,hi,tw,hw}=mat,dt=1,stop=43200,rs=REF.rho0,rw=1000,eps=.96;
+ const Wa=W(p.rh*sat(Tb,false));
+ let Tp=Tb,ms=p.m0,mw=0,es=ms*hi[0],ew=0,dm=0;
+ const ev={melt:NaN,float:NaN,end:NaN},rows=[];
+ for(let j=0;j<=stop/dt;j++){
+  const t=j*dt,cold=es<0&&ms>0;
+  const Ts=cold?interp(es/ms,hi,ti):tm,Tw=mw>0?interp(ew/mw,hw,tw):tm;
+  geo(ms,mw,p.r,p.k,rs,rw);
+  const side=G[0],z=G[1],d=G[2],flo=G[3],Ab=G[4],Awi=G[5],Ai=G[6],Aw=G[7],Awb=G[8];
+  if(!cold&&isNaN(ev.melt))ev.melt=t/60;
+  if(flo&&isNaN(ev.float))ev.float=t/60;
+  if(ms===0&&isNaN(ev.end))ev.end=t/60;
+  const qi=Ai*(p.h*(Tb-Ts)+eps*SIG*(Tb**4-Ts**4));
+  const qw=Aw*(p.h*(Tb-Tw)+eps*SIG*(Tb**4-Tw**4));
+  const ji=Ai*p.h/1020*(Wa-W(sat(Ts,cold)));
+  const jw=Aw*p.h/1020*(Wa-W(sat(Tw,false)));
+  if(j%60===0)rows.push([t/60,ms*1e3,mw*1e3,side*1e3,z*1e3,d*1e3,ms>0?Ts-273.15:NaN,mw>0?Tw-273.15:NaN,Tp-273.15,flo,dm*1e3,(ji+jw)*3.6e6]);
+  if(t>=stop)break;
+  const qbi=p.ub*Ab*(Tp-Ts),qbw=p.uw*Awb*(Tp-Tw),qwi=p.ui*Awi*(Tw-Ts),qb=p.G*(Tb-Tp);
+  Tp+=dt*(qb-qbi-qbw)/p.C;
+  const hvi=cold?es/ms+2.834e6:lf+2.5e6,hvw=lf+2.5e6+(mw>0?ew/mw:0);
+  dm+=dt*(ji+jw);
+  let en;
+  if(cold){ms+=ji*dt;es+=dt*(qi+qbi+ji*hvi);en=Math.max(0,es);es=Math.min(0,es)}
+  else{en=dt*(qi+qbi+qwi+ji*2.5e6);mw+=ji*dt}
+  const melt=Math.min(ms,en/lf);
+  ms-=melt;mw+=melt+jw*dt;
+  ew+=dt*(qw+qbw-qwi+jw*(hvw-lf))+en-melt*lf;
+ }
+ return {rows,ev};
+}
+
+const $=id=>document.getElementById(id),fa=(x,d=1)=>isFinite(x)?x.toLocaleString('fa-IR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const S={rh:50,h:5,G:.2,ui:100,bot:9,model:0,t:0,play:false,spd:15};
+const CT=[['rh','رطوبت نسبی (٪)',10,95,1],['h','ضریب جابه‌جایی هوا',2,10,.5],['G','رسانایی کاسه به محیط',.05,.5,.05],['ui','ضریب آب‌ـ‌یخ',20,200,10],['bot','قطر کف (cm)',8,13,.5]];
+$('ctl').innerHTML=CT.map(c=>`<div><label>${c[1]}<span id="v_${c[0]}"></span></label><input type="range" id="r_${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${S[c[0]]}"></div>`).join('');
+let R=[],ev=[];
+function sim(){const r=S.bot/200;const P={r,k:.6,rh:S.rh/100,h:S.h,G:S.G,C:210,ub:60,uw:120,ui:S.ui,m0:MASS};
+ const a=run(REFM,P),b=run(STAT,P);R=[a.rows,b.rows];ev=[a.ev,b.ev];CT.forEach(c=>$('v_'+c[0]).textContent=fa(S[c[0]],c[4]<1?2:0));draw()}
+function at(rows,t){const i=Math.min(Math.floor(t),rows.length-2),f=Math.min(1,t-i),a=rows[i],b=rows[i+1];
+ return a.map((v,j)=>j===9?v:v+(b[j]-v)*f)}
+function path(xs,ys,col,dash){return `<path d="${xs.map((x,i)=>(i?'L':'M')+x.toFixed(1)+' '+ys[i].toFixed(1)).join('')}" fill="none" stroke="var(--${col})" stroke-width="1.6" ${dash?'stroke-dasharray="4 3"':''}/>`}
+function chart(id,col,lo,hi,xmax,tt,fmt){let s='';const X=m=>22+270*m/xmax,Y=v=>80-70*(v-lo)/(hi-lo);
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="22" x2="292" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width=".6"/><text x="19" y="${Y(v)+3}" font-size="7" text-anchor="end" fill="var(--ink)">${fa(v,0)}</text>`}
+ [0,1].forEach(m=>{const rows=R[m],xs=[],ys=[];rows.forEach(r=>{const v=fmt(r);if(isFinite(v)&&r[0]<=xmax){xs.push(X(r[0]));ys.push(Y(v))}});s+=path(xs,ys,m?'rust':'sea',m)});
+ s+=`<line x1="${X(tt)}" x2="${X(tt)}" y1="8" y2="80" stroke="var(--ink)" stroke-width=".8" opacity=".6"/>`;$(id).innerHTML=s}
+function draw(){const m=S.model,rows=R[m],d=at(rows,S.t),t=S.t;
+ const r=S.bot/2*10,k=.6,H=50,top=r+k*H,vw=2*top+20;
+ const sv=$('scene');sv.setAttribute('viewBox',`${-top-10} -4 ${vw} 62`);
+ const Y=z=>H-z,side=d[3],z=d[4],dr=d[5],lift=d[9]?z-dr:0;
+ let s=`<polygon points="${-r},${Y(0)} ${r},${Y(0)} ${r+k*z},${Y(z)} ${-r-k*z},${Y(z)}" fill="var(--water)" opacity=".85"/>`;
+ if(d[2]>0)s+=`<line x1="${-r-k*z}" x2="${r+k*z}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--sea)" stroke-width=".6"/>`;
+ if(side>.05)s+=`<rect x="${-side/2}" y="${Y(lift+side)}" width="${side}" height="${side}" fill="var(--ice)" fill-opacity=".8" stroke="var(--sea)" stroke-width="1"/>`;
+ s+=`<polyline points="${-top},${Y(H)} ${-r},${Y(0)} ${r},${Y(0)} ${top},${Y(H)}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
+ sv.innerHTML=s;
+ const st=d[1]>.01?(d[9]?'شناور':'روی کف'):'تمام شد';
+ const K=[['زمان (دقیقه)',fa(t,0)],['وضعیت یخ',st],['جرم یخ (g)',fa(d[1])],['جرم آب (g)',fa(d[2])],['دمای یخ (°C)',fa(d[6])],['دمای آب (°C)',fa(d[7])],['دمای کاسه (°C)',fa(d[8])],['عمق آب (mm)',fa(d[4])],['تغییر خالص جرم (g)',fa(d[10],2)],['آهنگ بخار (g/h)',fa(d[11],2)]];
+ $('kv').innerHTML=K.map(x=>`<div class="kv">${x[0]}<b>${x[1]}</b></div>`).join('');
+ const e=ev;$('evs').innerHTML=['مرجع','آماری'].map((n,i)=>`<b style="color:var(--${i?'rust':'sea'})">${n}:</b> شناوری ${fa(e[i].float,0)} · پایان ذوب ${fa(e[i].end,0)} دقیقه · آب ساعت ۱۲: ${fa(R[i][R[i].length-1][7])}°C`).join('<br>');
+ chart('c1','sea',0,120,180,Math.min(t,180),r=>r[1]);chart('c2','sea',0,25,720,t,r=>r[7]);chart('c3','sea',-10,4,720,t,r=>r[10]);
+ $('tm').value=t}
+CT.forEach(c=>$('r_'+c[0]).oninput=e=>{S[c[0]]=+e.target.value;sim()});
+$('tm').oninput=e=>{S.t=+e.target.value;draw()};
+$('spd').onchange=e=>S.spd=+e.target.value;
+$('mR').onclick=()=>{S.model=0;$('mR').className='on';$('mS').className='';draw()};
+$('mS').onclick=()=>{S.model=1;$('mS').className='on';$('mR').className='';draw()};
+$('play').onclick=()=>{S.play=!S.play;if(S.play&&S.t>=719)S.t=0;$('play').textContent=S.play?'توقف':'پخش'};
+let last=0;function tick(ts){if(S.play){const dt=Math.min(.1,(ts-last)/1000);S.t=Math.min(720,S.t+dt*S.spd);if(S.t>=720){S.play=false;$('play').textContent='پخش'}draw()}last=ts;requestAnimationFrame(tick)}
+sim();requestAnimationFrame(tick);
+</script></body></html>
